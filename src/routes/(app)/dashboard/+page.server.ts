@@ -1,0 +1,97 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { container } from '#lib/server/container.ts';
+import { DomainError } from '#lib/server/domain/goal/goal.errors.ts';
+import type { GoalStatus } from '#lib/server/domain/goal/goal.entity.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+function readText(form: FormData, key: string): string {
+	const value = form.get(key);
+	return typeof value === 'string' ? value.trim() : '';
+}
+
+function readOptionalText(form: FormData, key: string): string | null {
+	const text = readText(form, key);
+	return text.length > 0 ? text : null;
+}
+
+const VALID_STATUSES: ReadonlySet<GoalStatus> = new Set([
+	'active',
+	'completed',
+	'archived',
+	'cancelled'
+]);
+
+export const load: PageServerLoad = async ({ locals }) => {
+	if (!locals.user) {
+		redirect(303, '/login');
+	}
+
+	const [activeGoals, archivedGoals] = await Promise.all([
+		container.getDashboardUseCase.execute(locals.user.id),
+		container.goalRepo.listArchivedByUser(locals.user.id)
+	]);
+
+	return {
+		activeGoals,
+		archivedGoals
+	};
+};
+
+export const actions = {
+	create: async ({ request, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const form = await request.formData();
+		try {
+			await container.createGoalUseCase.execute({
+				userId: locals.user.id,
+				title: readText(form, 'title'),
+				description: readOptionalText(form, 'description'),
+				category: readOptionalText(form, 'category'),
+				motivation: readOptionalText(form, 'motivation'),
+				targetDate: readOptionalText(form, 'targetDate')
+			});
+			return { success: true, action: 'create' as const };
+		} catch (e) {
+			if (e instanceof DomainError) {
+				return fail(400, { action: 'create' as const, message: e.message });
+			}
+			throw e;
+		}
+	},
+
+	updateStatus: async ({ request, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const form = await request.formData();
+		const id = readText(form, 'id');
+		const status = readText(form, 'status') as GoalStatus;
+
+		if (!id || !VALID_STATUSES.has(status)) {
+			return fail(400, { action: 'updateStatus' as const, message: 'Data status tidak valid' });
+		}
+
+		try {
+			await container.goalRepo.updateStatus(id, locals.user.id, status);
+			return { success: true, action: 'updateStatus' as const };
+		} catch (e) {
+			if (e instanceof DomainError) {
+				return fail(404, { action: 'updateStatus' as const, message: e.message });
+			}
+			throw e;
+		}
+	},
+
+	delete: async ({ request, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const form = await request.formData();
+		const id = readText(form, 'id');
+		if (!id) {
+			return fail(400, { action: 'delete' as const, message: 'ID target tidak valid' });
+		}
+
+		await container.goalRepo.delete(id, locals.user.id);
+		return { success: true, action: 'delete' as const };
+	}
+} satisfies Actions;

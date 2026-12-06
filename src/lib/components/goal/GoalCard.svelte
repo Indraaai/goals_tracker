@@ -1,0 +1,100 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { Archive, Calendar, CheckCircle2, RotateCcw, Sparkles, Trash2 } from '@lucide/svelte';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import type { Goal } from '#lib/server/domain/goal/goal.entity.ts';
+
+	let { goal }: { goal: Goal } = $props();
+
+	const statusLabel: Record<Goal['status'], string> = {
+		active: 'Aktif',
+		completed: 'Selesai',
+		archived: 'Diarsipkan',
+		cancelled: 'Dibatalkan'
+	};
+</script>
+
+<Card.Root class="flex flex-col justify-between transition-shadow hover:shadow-md">
+	<Card.Header class="space-y-3">
+		<div class="flex flex-wrap items-start justify-between gap-2">
+			<div class="flex flex-wrap items-center gap-1.5">
+				<Badge variant={goal.status === 'active' ? 'default' : 'secondary'}>
+					{statusLabel[goal.status]}
+				</Badge>
+				{#if goal.category}
+					<Badge variant="outline">{goal.category}</Badge>
+				{/if}
+			</div>
+
+			{#if goal.targetDate}
+				<span class="flex items-center gap-1 text-xs text-muted-foreground">
+					<Calendar class="size-3.5" />
+					{goal.targetDate}
+				</span>
+			{/if}
+		</div>
+
+		<Card.Title class="text-base leading-snug font-semibold">{goal.title}</Card.Title>
+
+		{#if goal.description}
+			<Card.Description class="line-clamp-3 text-sm">{goal.description}</Card.Description>
+		{/if}
+	</Card.Header>
+
+	<Card.Content class="space-y-3">
+		{#if goal.motivation}
+			<div class="flex items-start gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-xs">
+				<Sparkles class="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+				<p class="text-muted-foreground italic">"{goal.motivation}"</p>
+			</div>
+		{/if}
+	</Card.Content>
+
+	<Card.Footer class="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+		<div class="flex flex-wrap items-center gap-2">
+			{#if goal.status === 'active'}
+				<form method="POST" action="?/updateStatus" use:enhance>
+					<input type="hidden" name="id" value={goal.id} />
+					<input type="hidden" name="status" value="completed" />
+					<Button type="submit" variant="outline" size="sm">
+						<CheckCircle2 class="mr-1.5 size-3.5" />
+						Selesai
+					</Button>
+				</form>
+
+				<form method="POST" action="?/updateStatus" use:enhance>
+					<input type="hidden" name="id" value={goal.id} />
+					<input type="hidden" name="status" value="archived" />
+					<Button type="submit" variant="ghost" size="sm">
+						<Archive class="mr-1.5 size-3.5" />
+						Arsipkan
+					</Button>
+				</form>
+			{:else}
+				<form method="POST" action="?/updateStatus" use:enhance>
+					<input type="hidden" name="id" value={goal.id} />
+					<input type="hidden" name="status" value="active" />
+					<Button type="submit" variant="outline" size="sm">
+						<RotateCcw class="mr-1.5 size-3.5" />
+						Aktifkan
+					</Button>
+				</form>
+			{/if}
+		</div>
+
+		<form method="POST" action="?/delete" use:enhance>
+			<input type="hidden" name="id" value={goal.id} />
+			<Button
+				type="submit"
+				variant="ghost"
+				size="icon"
+				class="size-8 text-muted-foreground hover:text-destructive"
+				aria-label="Hapus target"
+			>
+				<Trash2 class="size-4" />
+			</Button>
+		</form>
+	</Card.Footer>
+</Card.Root>
