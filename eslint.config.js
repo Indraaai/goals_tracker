@@ -133,6 +133,20 @@ export default defineConfig(
 			]
 		}
 	},
+	// Izinkan SvelteKit melempar objek redirect/error
+	{
+		rules: {
+			'@typescript-eslint/only-throw-error': [
+				'error',
+				{
+					allow: [
+						{ from: 'package', package: '@sveltejs/kit', name: 'redirect' },
+						{ from: 'package', package: '@sveltejs/kit', name: 'error' }
+					]
+				}
+			]
+		}
+	},
 
 	{
 		// Override atau tambah rule di sini kalau perlu

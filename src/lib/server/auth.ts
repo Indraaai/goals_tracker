@@ -1,16 +1,28 @@
-import { ORIGIN, BETTER_AUTH_SECRET } from '$app/env/private';
-import { betterAuth } from 'better-auth/minimal';
+import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
-import { db } from '#lib/server/db/index.ts';
+import { env } from 'node:process';
+import { db } from './db';
+import * as schema from './db/schema';
 
 export const auth = betterAuth({
-	baseURL: ORIGIN,
-	secret: BETTER_AUTH_SECRET,
-	database: drizzleAdapter(db, { provider: 'pg' }),
-	emailAndPassword: { enabled: true },
+	baseURL: env.BETTER_AUTH_URL,
+	secret: env.BETTER_AUTH_SECRET,
+	database: drizzleAdapter(db, { provider: 'pg', schema }),
+	emailAndPassword: {
+		enabled: true,
+		autoSignIn: true // user langsung login setelah register[reference:2]
+	},
+	socialProviders: {
+		google: {
+			clientId: env.GOOGLE_CLIENT_ID!,
+			clientSecret: env.GOOGLE_CLIENT_SECRET
+		}
+	},
 	plugins: [
-		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
+		sveltekitCookies(getRequestEvent) // penting untuk form action server-side[reference:3]
 	]
 });
+
+export type Auth = typeof auth;
