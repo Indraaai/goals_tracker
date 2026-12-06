@@ -15,7 +15,8 @@ import {
 
 type RawSessionResult = {
 	user: { id: string; email: string; name: string; emailVerified: boolean; image?: string | null };
-	session: { id: string; expiresAt: Date };
+	session?: { id: string; expiresAt: Date };
+	token?: string | null;
 };
 
 export class BetterAuthRepository implements AuthRepository {
@@ -69,8 +70,8 @@ export class BetterAuthRepository implements AuthRepository {
 
 	private mapSession(raw: RawSessionResult): AuthSession {
 		return {
-			id: raw.session.id,
-			expiresAt: raw.session.expiresAt,
+			id: raw.session?.id ?? raw.token ?? '',
+			expiresAt: raw.session?.expiresAt ?? new Date(),
 			user: {
 				id: raw.user.id,
 				email: raw.user.email,
