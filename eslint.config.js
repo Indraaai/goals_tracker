@@ -21,8 +21,6 @@ export default defineConfig(
 			globals: { ...globals.browser, ...globals.node }
 		},
 		rules: {
-			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
-			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
 			'no-undef': 'off'
 		}
 	},
@@ -36,9 +34,108 @@ export default defineConfig(
 			}
 		}
 	},
+
+	// ===== LAYERED ARCHITECTURE BOUNDARIES =====
+
+	// Domain: murni, tidak boleh import infra / framework / DB
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
+		files: ['src/lib/server/domain/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'$lib/server/db/*',
+								'$lib/server/auth*',
+								'$lib/server/application/*',
+								'$app/*',
+								'$env/*',
+								'drizzle-orm*',
+								'postgres',
+								'better-auth*'
+							],
+							message: 'Domain layer harus murni. Tidak boleh import infra/framework/DB.'
+						}
+					]
+				}
+			]
+		}
+	},
+
+	// Application: hanya boleh import domain
+	{
+		files: ['src/lib/server/application/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'$lib/server/db/*',
+								'$lib/server/auth*',
+								'$app/*',
+								'$env/*',
+								'drizzle-orm*',
+								'postgres',
+								'better-auth*'
+							],
+							message:
+								'Application layer hanya boleh import domain. Akses DB lewat repository interface.'
+						}
+					]
+				}
+			]
+		}
+	},
+
+	// Infrastructure (db): boleh import domain + drizzle, tapi tidak boleh import application/routes
+	{
+		files: ['src/lib/server/db/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: ['$lib/server/application/*', '$app/*'],
+							message: 'Infrastructure tidak boleh import application atau framework route.'
+						}
+					]
+				}
+			]
+		}
+	},
+
+	// Routes: tidak boleh akses db client / schema / drizzle langsung
+	{
+		files: ['src/routes/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'$lib/server/db/client*',
+								'$lib/server/db/schema*',
+								'$lib/server/db/goals.schema*',
+								'$lib/server/db/auth.schema*',
+								'drizzle-orm*'
+							],
+							message:
+								'Route harus lewat application layer. Jangan akses DB/schema/Drizzle langsung.'
+						}
+					]
+				}
+			]
+		}
+	},
+
+	{
+		// Override atau tambah rule di sini kalau perlu
 		rules: {}
 	}
 );
