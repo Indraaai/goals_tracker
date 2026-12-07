@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { Archive, Calendar, CheckCircle2, RotateCcw, Sparkles, Trash2 } from '@lucide/svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
@@ -36,7 +37,11 @@
 			{/if}
 		</div>
 
-		<Card.Title class="text-base leading-snug font-semibold">{goal.title}</Card.Title>
+		<Card.Title class="text-base leading-snug font-semibold">
+			<a href={resolve('/(app)/goals/[id]', { id: goal.id })} class="hover:underline">
+				{goal.title}
+			</a>
+		</Card.Title>
 
 		{#if goal.description}
 			<Card.Description class="line-clamp-3 text-sm">{goal.description}</Card.Description>

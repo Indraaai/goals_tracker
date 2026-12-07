@@ -3,11 +3,16 @@ import { RegisterUseCase } from '#lib/server/application/auth/register.usecase.t
 import { LoginUseCase } from '#lib/server/application/auth/login.usecase.ts';
 import { LogoutUseCase } from '#lib/server/application/auth/logout.usecase.ts';
 import { DrizzleGoalRepository } from '#lib/server/db/repositories/goal.repository.impl.ts';
+import { DrizzleMilestoneRepository } from '#lib/server/db/repositories/milestone.repository.impl.ts';
+import { DrizzleStepRepository } from '#lib/server/db/repositories/step.repository.impl.ts';
 import { GetDashboardUseCase } from '#lib/server/application/goal/get-dashboard.usecase.ts';
 import { CreateGoalUseCase } from '#lib/server/application/goal/create-goal.usecase.ts';
+import { GetGoalDetailUseCase } from './application/goal/get-goal-detail.usecase';
 
 const authRepo = new BetterAuthRepository();
 const goalRepo = new DrizzleGoalRepository();
+const milestoneRepo = new DrizzleMilestoneRepository();
+const stepRepo = new DrizzleStepRepository();
 
 export const container = {
 	authRepo,
@@ -16,6 +21,9 @@ export const container = {
 	logoutUseCase: new LogoutUseCase(authRepo),
 
 	goalRepo,
+	milestoneRepo,
+	stepRepo,
 	createGoalUseCase: new CreateGoalUseCase(goalRepo),
-	getDashboardUseCase: new GetDashboardUseCase(goalRepo)
+	getDashboardUseCase: new GetDashboardUseCase(goalRepo),
+	getGoalDetailUseCase: new GetGoalDetailUseCase(goalRepo)
 };

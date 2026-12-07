@@ -7,7 +7,7 @@ import type {
 	GoalRepository,
 	UpdateGoalInput
 } from '#lib/server/domain/goal/goal.repository.ts';
-import type { Goal, GoalStatus } from '#lib/server/domain/goal/goal.entity.ts';
+import type { Goal, GoalDetails, GoalStatus } from '#lib/server/domain/goal/goal.entity.ts';
 
 export class DrizzleGoalRepository implements GoalRepository {
 	async findByIdForUser(id: string, userId: string): Promise<Goal | null> {
@@ -79,5 +79,20 @@ export class DrizzleGoalRepository implements GoalRepository {
 
 	async delete(id: string, userId: string): Promise<void> {
 		await db.delete(goal).where(and(eq(goal.id, id), eq(goal.userId, userId)));
+	}
+	async findByIdWithDetailsForUser(id: string, userId: string): Promise<GoalDetails | null> {
+		const row = await db.query.goal.findFirst({
+			where: and(eq(goal.id, id), eq(goal.userId, userId)),
+			with: {
+				milestones: {
+					with: {
+						steps: true
+					},
+					orderBy: (milestone, { desc }) => [desc(milestone.sortOrder)]
+				}
+			}
+		});
+		if (!row) return null;
+		return row;
 	}
 }

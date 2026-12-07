@@ -1,4 +1,4 @@
-import type { Goal, GoalStatus } from './goal.entity';
+import type { Goal, GoalStatus, GoalDetails } from './goal.entity';
 
 export interface CreateGoalInput {
 	userId: string;
@@ -26,4 +26,5 @@ export interface GoalRepository {
 	update(id: string, userId: string, patch: UpdateGoalInput): Promise<Goal>;
 	updateStatus(id: string, userId: string, status: GoalStatus): Promise<Goal>;
 	delete(id: string, userId: string): Promise<void>;
+	findByIdWithDetailsForUser(id: string, userId: string): Promise<GoalDetails | null>;
 }
