@@ -2,6 +2,8 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { container } from '#lib/server/container.ts';
 import { createMilestoneSchema } from '#lib/server/domain/milestone/milestone.validator.ts';
 import { createStepSchema } from '#lib/server/domain/step/step.validator.ts';
+import { createGoalLogSchema } from '#lib/server/domain/log/goal-log.validator.ts';
+import { createReminderSchema } from '#lib/server/domain/reminder/reminder.validator.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 function readText(form: FormData, key: string): string {
@@ -24,11 +26,17 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		error(404, 'Target tidak ditemukan');
 	}
 
-	const milestones = await container.milestoneRepo.listByGoalWithSteps(goal.id);
+	const [milestones, logs, reminders] = await Promise.all([
+		container.milestoneRepo.listByGoalWithSteps(goal.id),
+		container.goalLogRepo.listByGoal(goal.id),
+		container.reminderRepo.listByGoal(goal.id, locals.user.id)
+	]);
 
 	return {
 		goal,
-		milestones
+		milestones,
+		logs,
+		reminders
 	};
 };
 
@@ -119,6 +127,98 @@ export const actions = {
 		if (!stepId) return fail(400, { message: 'ID langkah tidak valid' });
 
 		await container.stepRepo.delete(stepId);
+		return { success: true };
+	},
+
+	createLog: async ({ request, params, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const goal = await container.goalRepo.findByIdForUser(params.id, locals.user.id);
+		if (!goal) return fail(404, { message: 'Target tidak ditemukan' });
+
+		const form = await request.formData();
+		const parsed = createGoalLogSchema.safeParse({
+			goalId: goal.id,
+			note: readText(form, 'note'),
+			obstacle: readOptionalText(form, 'obstacle'),
+			nextStep: readOptionalText(form, 'nextStep')
+		});
+
+		if (!parsed.success) {
+			return fail(400, {
+				message: parsed.error.issues[0]?.message ?? 'Catatan progres tidak valid'
+			});
+		}
+
+		await container.goalLogRepo.create(parsed.data);
+		return { success: true };
+	},
+
+	deleteLog: async ({ request, params, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const goal = await container.goalRepo.findByIdForUser(params.id, locals.user.id);
+		if (!goal) return fail(404, { message: 'Target tidak ditemukan' });
+
+		const form = await request.formData();
+		const logId = readText(form, 'logId');
+		if (!logId) return fail(400, { message: 'ID catatan tidak valid' });
+
+		await container.goalLogRepo.delete(logId);
+		return { success: true };
+	},
+
+	createReminder: async ({ request, params, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const goal = await container.goalRepo.findByIdForUser(params.id, locals.user.id);
+		if (!goal) return fail(404, { message: 'Target tidak ditemukan' });
+
+		const form = await request.formData();
+		const parsed = createReminderSchema.safeParse({
+			userId: locals.user.id,
+			goalId: goal.id,
+			channel: readText(form, 'channel') || 'email',
+			schedule: readText(form, 'schedule')
+		});
+
+		if (!parsed.success) {
+			return fail(400, {
+				message: parsed.error.issues[0]?.message ?? 'Data pengingat tidak valid'
+			});
+		}
+
+		await container.reminderRepo.create(parsed.data);
+		return { success: true };
+	},
+
+	toggleReminder: async ({ request, params, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const goal = await container.goalRepo.findByIdForUser(params.id, locals.user.id);
+		if (!goal) return fail(404, { message: 'Target tidak ditemukan' });
+
+		const form = await request.formData();
+		const reminderId = readText(form, 'reminderId');
+		const isActive = readText(form, 'isActive') === 'true';
+
+		if (!reminderId) return fail(400, { message: 'ID pengingat tidak valid' });
+
+		await container.reminderRepo.toggleActive(reminderId, locals.user.id, !isActive);
+		return { success: true };
+	},
+
+	deleteReminder: async ({ request, params, locals }) => {
+		if (!locals.user) redirect(303, '/login');
+
+		const goal = await container.goalRepo.findByIdForUser(params.id, locals.user.id);
+		if (!goal) return fail(404, { message: 'Target tidak ditemukan' });
+
+		const form = await request.formData();
+		const reminderId = readText(form, 'reminderId');
+		if (!reminderId) return fail(400, { message: 'ID pengingat tidak valid' });
+
+		await container.reminderRepo.delete(reminderId, locals.user.id);
 		return { success: true };
 	}
 } satisfies Actions;

@@ -26,13 +26,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 		redirect(303, '/login');
 	}
 
-	const [activeGoals, archivedGoals] = await Promise.all([
+	const [activeGoals, completedGoals, archivedGoals] = await Promise.all([
 		container.getDashboardUseCase.execute(locals.user.id),
+		container.goalRepo.listCompletedByUser(locals.user.id),
 		container.goalRepo.listArchivedByUser(locals.user.id)
 	]);
 
 	return {
 		activeGoals,
+		completedGoals,
 		archivedGoals
 	};
 };

@@ -35,6 +35,14 @@ export class DrizzleGoalRepository implements GoalRepository {
 			.orderBy(desc(goal.updatedAt));
 	}
 
+	async listCompletedByUser(userId: string): Promise<Goal[]> {
+		return db
+			.select()
+			.from(goal)
+			.where(and(eq(goal.userId, userId), eq(goal.status, 'completed')))
+			.orderBy(desc(goal.updatedAt));
+	}
+
 	async create(input: CreateGoalInput): Promise<Goal> {
 		const [row] = await db
 			.insert(goal)

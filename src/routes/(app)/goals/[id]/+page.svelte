@@ -3,6 +3,8 @@
 	import { enhance } from '$app/forms';
 	import {
 		ArrowLeft,
+		Bell,
+		BookOpen,
 		Calendar,
 		CheckCircle2,
 		Circle,
@@ -17,9 +19,14 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
+	import CreateMilestoneDialog from '#lib/components/goal/CreateMilestoneDialog.svelte';
+	import GoalLogSection from '#lib/components/goal/GoalLogSection.svelte';
+	import GoalReminderSection from '#lib/components/goal/GoalReminderSection.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	let activeTab = $state<'milestones' | 'logs' | 'reminders'>('milestones');
 
 	let totalSteps = $derived(data.milestones.reduce((sum, m) => sum + m.steps.length, 0));
 	let doneSteps = $derived(
@@ -102,147 +109,161 @@
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title class="text-base font-semibold">Tambah Milestone</Card.Title>
-			<Card.Description>Pecah target ini menjadi beberapa milestone terukur.</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			<form
-				method="POST"
-				action="?/createMilestone"
-				class="flex flex-col gap-3 sm:flex-row"
-				use:enhance
-			>
-				<Input
-					name="title"
-					placeholder="Contoh: Minggu 1 — Persiapan & Riset"
-					class="flex-1"
-					required
-				/>
-				<Input name="dueDate" type="date" class="w-full sm:w-44" />
-				<Button type="submit" class="w-full sm:w-auto">
-					<Plus class="mr-1.5 size-4" />
-					Tambah
-				</Button>
-			</form>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-wrap gap-2 border-b pb-3">
+		<Button
+			variant={activeTab === 'milestones' ? 'default' : 'outline'}
+			size="sm"
+			class="flex-1 sm:flex-none"
+			onclick={() => (activeTab = 'milestones')}
+		>
+			<Layers3 class="mr-1.5 size-4" />
+			Milestone ({data.milestones.length})
+		</Button>
+		<Button
+			variant={activeTab === 'logs' ? 'default' : 'outline'}
+			size="sm"
+			class="flex-1 sm:flex-none"
+			onclick={() => (activeTab = 'logs')}
+		>
+			<BookOpen class="mr-1.5 size-4" />
+			Jurnal ({data.logs.length})
+		</Button>
+		<Button
+			variant={activeTab === 'reminders' ? 'default' : 'outline'}
+			size="sm"
+			class="flex-1 sm:flex-none"
+			onclick={() => (activeTab = 'reminders')}
+		>
+			<Bell class="mr-1.5 size-4" />
+			Pengingat ({data.reminders.length})
+		</Button>
+	</div>
 
-	<div class="space-y-4">
-		<div class="flex items-center gap-2">
-			<Layers3 class="size-5 text-muted-foreground" />
-			<h2 class="text-lg font-semibold">Daftar Milestone ({data.milestones.length})</h2>
-		</div>
+	{#if activeTab === 'milestones'}
+		<div class="space-y-4">
+			<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex items-center gap-2">
+					<Layers3 class="size-5 text-muted-foreground" />
+					<h2 class="text-lg font-semibold">Daftar Milestone ({data.milestones.length})</h2>
+				</div>
 
-		{#if data.milestones.length === 0}
-			<Card.Root class="border-dashed">
-				<Card.Content class="py-10 text-center">
-					<p class="text-sm text-muted-foreground">
-						Belum ada milestone. Tambahkan milestone pertama di atas untuk mulai menyusun langkah.
-					</p>
-				</Card.Content>
-			</Card.Root>
-		{:else}
-			<div class="space-y-4">
-				{#each data.milestones as ms (ms.id)}
-					{@const msDone = ms.steps.filter((s) => s.isDone).length}
-					<Card.Root>
-						<Card.Header class="pb-3">
-							<div class="flex items-start justify-between gap-3">
-								<div class="space-y-1">
-									<Card.Title class="text-base font-semibold">{ms.title}</Card.Title>
-									<div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-										<span>{msDone} / {ms.steps.length} langkah selesai</span>
-										{#if ms.dueDate}
-											<span class="flex items-center gap-1">
-												<Calendar class="size-3.5" />
-												{ms.dueDate}
-											</span>
-										{/if}
+				<CreateMilestoneDialog />
+			</div>
+
+			{#if data.milestones.length === 0}
+				<Card.Root class="border-dashed">
+					<Card.Content class="py-10 text-center">
+						<p class="text-sm text-muted-foreground">
+							Belum ada milestone. Klik tombol <strong>Tambah Milestone</strong> untuk mulai menyusun
+							langkah.
+						</p>
+					</Card.Content>
+				</Card.Root>
+			{:else}
+				<div class="space-y-4">
+					{#each data.milestones as ms (ms.id)}
+						{@const msDone = ms.steps.filter((s) => s.isDone).length}
+						<Card.Root>
+							<Card.Header class="pb-3">
+								<div class="flex items-start justify-between gap-3">
+									<div class="space-y-1">
+										<Card.Title class="text-base font-semibold">{ms.title}</Card.Title>
+										<div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+											<span>{msDone} / {ms.steps.length} langkah selesai</span>
+											{#if ms.dueDate}
+												<span class="flex items-center gap-1">
+													<Calendar class="size-3.5" />
+													{ms.dueDate}
+												</span>
+											{/if}
+										</div>
 									</div>
-								</div>
 
-								<form method="POST" action="?/deleteMilestone" use:enhance>
+									<form method="POST" action="?/deleteMilestone" use:enhance>
+										<input type="hidden" name="milestoneId" value={ms.id} />
+										<Button
+											type="submit"
+											variant="ghost"
+											size="icon"
+											class="size-8 text-muted-foreground hover:text-destructive"
+											aria-label="Hapus milestone"
+										>
+											<Trash2 class="size-4" />
+										</Button>
+									</form>
+								</div>
+							</Card.Header>
+
+							<Separator />
+
+							<Card.Content class="space-y-3 pt-4">
+								{#if ms.steps.length > 0}
+									<ul class="space-y-2">
+										{#each ms.steps as s (s.id)}
+											<li
+												class="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2"
+											>
+												<form method="POST" action="?/toggleStep" class="flex flex-1" use:enhance>
+													<input type="hidden" name="stepId" value={s.id} />
+													<input type="hidden" name="isDone" value={String(s.isDone)} />
+													<button
+														type="submit"
+														class="flex w-full items-center gap-2.5 text-left text-sm"
+													>
+														{#if s.isDone}
+															<CheckCircle2 class="size-4 shrink-0 text-primary" />
+															<span class="text-muted-foreground line-through">{s.title}</span>
+														{:else}
+															<Circle class="size-4 shrink-0 text-muted-foreground" />
+															<span>{s.title}</span>
+														{/if}
+													</button>
+												</form>
+
+												<form method="POST" action="?/deleteStep" use:enhance>
+													<input type="hidden" name="stepId" value={s.id} />
+													<Button
+														type="submit"
+														variant="ghost"
+														size="icon"
+														class="size-7 text-muted-foreground hover:text-destructive"
+														aria-label="Hapus langkah"
+													>
+														<Trash2 class="size-3.5" />
+													</Button>
+												</form>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+
+								<form
+									method="POST"
+									action="?/createStep"
+									class="flex flex-col gap-2 pt-1 sm:flex-row"
+									use:enhance
+								>
 									<input type="hidden" name="milestoneId" value={ms.id} />
-									<Button
-										type="submit"
-										variant="ghost"
-										size="icon"
-										class="size-8 text-muted-foreground hover:text-destructive"
-										aria-label="Hapus milestone"
-									>
-										<Trash2 class="size-4" />
+									<Input
+										name="title"
+										placeholder="Tambah langkah baru..."
+										class="h-9 flex-1 text-sm"
+										required
+									/>
+									<Button type="submit" variant="secondary" size="sm" class="w-full sm:w-auto">
+										<Plus class="mr-1 size-3.5" />
+										Langkah
 									</Button>
 								</form>
-							</div>
-						</Card.Header>
-
-						<Separator />
-
-						<Card.Content class="space-y-3 pt-4">
-							{#if ms.steps.length > 0}
-								<ul class="space-y-2">
-									{#each ms.steps as s (s.id)}
-										<li
-											class="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2"
-										>
-											<form method="POST" action="?/toggleStep" class="flex flex-1" use:enhance>
-												<input type="hidden" name="stepId" value={s.id} />
-												<input type="hidden" name="isDone" value={String(s.isDone)} />
-												<button
-													type="submit"
-													class="flex w-full items-center gap-2.5 text-left text-sm"
-												>
-													{#if s.isDone}
-														<CheckCircle2 class="size-4 shrink-0 text-primary" />
-														<span class="text-muted-foreground line-through">{s.title}</span>
-													{:else}
-														<Circle class="size-4 shrink-0 text-muted-foreground" />
-														<span>{s.title}</span>
-													{/if}
-												</button>
-											</form>
-
-											<form method="POST" action="?/deleteStep" use:enhance>
-												<input type="hidden" name="stepId" value={s.id} />
-												<Button
-													type="submit"
-													variant="ghost"
-													size="icon"
-													class="size-7 text-muted-foreground hover:text-destructive"
-													aria-label="Hapus langkah"
-												>
-													<Trash2 class="size-3.5" />
-												</Button>
-											</form>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-
-							<form
-								method="POST"
-								action="?/createStep"
-								class="flex flex-col gap-2 pt-1 sm:flex-row"
-								use:enhance
-							>
-								<input type="hidden" name="milestoneId" value={ms.id} />
-								<Input
-									name="title"
-									placeholder="Tambah langkah baru..."
-									class="h-9 flex-1 text-sm"
-									required
-								/>
-								<Button type="submit" variant="secondary" size="sm" class="w-full sm:w-auto">
-									<Plus class="mr-1 size-3.5" />
-									Langkah
-								</Button>
-							</form>
-						</Card.Content>
-					</Card.Root>
-				{/each}
-			</div>
-		{/if}
-	</div>
+							</Card.Content>
+						</Card.Root>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{:else if activeTab === 'logs'}
+		<GoalLogSection logs={data.logs} />
+	{:else}
+		<GoalReminderSection reminders={data.reminders} />
+	{/if}
 </div>

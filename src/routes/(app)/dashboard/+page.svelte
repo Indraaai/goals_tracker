@@ -1,16 +1,18 @@
 <script lang="ts">
-	import { Target } from '@lucide/svelte';
+	import { Kanban, LayoutGrid, Target } from '@lucide/svelte';
 	import * as Alert from '#lib/components/ui/alert/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import CreateGoalDialog from '#lib/components/goal/CreateGoalDialog.svelte';
 	import GoalCard from '#lib/components/goal/GoalCard.svelte';
+	import GoalKanbanBoard from '#lib/components/goal/GoalKanbanBoard.svelte';
 	import GoalStats from '#lib/components/goal/GoalStats.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	let tab = $state<'active' | 'archived'>('active');
+	let viewMode = $state<'grid' | 'kanban'>('grid');
 	let dialogOpen = $state(false);
 
 	let createError = $derived(form?.action === 'create' ? (form.message ?? null) : null);
@@ -46,25 +48,54 @@
 
 	<div class="space-y-4">
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div class="flex items-center gap-2">
+			{#if viewMode === 'grid'}
+				<div class="flex items-center gap-2">
+					<Button
+						variant={tab === 'active' ? 'default' : 'outline'}
+						size="sm"
+						onclick={() => (tab = 'active')}
+					>
+						Aktif ({data.activeGoals.length})
+					</Button>
+					<Button
+						variant={tab === 'archived' ? 'default' : 'outline'}
+						size="sm"
+						onclick={() => (tab = 'archived')}
+					>
+						Arsip ({data.archivedGoals.length})
+					</Button>
+				</div>
+			{:else}
+				<p class="text-sm text-muted-foreground">Papan Kanban berdasarkan status target</p>
+			{/if}
+
+			<div class="flex items-center gap-1.5">
 				<Button
-					variant={tab === 'active' ? 'default' : 'outline'}
+					variant={viewMode === 'grid' ? 'default' : 'outline'}
 					size="sm"
-					onclick={() => (tab = 'active')}
+					onclick={() => (viewMode = 'grid')}
 				>
-					Aktif ({data.activeGoals.length})
+					<LayoutGrid class="mr-1.5 size-3.5" />
+					Grid
 				</Button>
 				<Button
-					variant={tab === 'archived' ? 'default' : 'outline'}
+					variant={viewMode === 'kanban' ? 'default' : 'outline'}
 					size="sm"
-					onclick={() => (tab = 'archived')}
+					onclick={() => (viewMode = 'kanban')}
 				>
-					Arsip ({data.archivedGoals.length})
+					<Kanban class="mr-1.5 size-3.5" />
+					Kanban
 				</Button>
 			</div>
 		</div>
 
-		{#if displayedGoals.length === 0}
+		{#if viewMode === 'kanban'}
+			<GoalKanbanBoard
+				activeGoals={data.activeGoals}
+				completedGoals={data.completedGoals}
+				archivedGoals={data.archivedGoals}
+			/>
+		{:else if displayedGoals.length === 0}
 			<Card.Root class="border-dashed">
 				<Card.Content class="flex flex-col items-center justify-center py-12 text-center">
 					<div class="mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
